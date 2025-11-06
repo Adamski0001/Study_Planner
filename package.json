@@ -1,0 +1,25 @@
+{
+  "name": "study-planner",
+  "version": "1.0.0",
+  "description": "A modern study planner with calendar integration",
+  "scripts": {
+    "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm run dev\"",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "db:setup": "cd server && npx prisma generate && npx prisma migrate dev",
+    "db:studio": "cd server && npx prisma studio",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "keywords": [
+    "study-planner",
+    "calendar",
+    "productivity",
+    "education"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

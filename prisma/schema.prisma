@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // OAuth tokens
+  googleAccessToken    String?
+  googleRefreshToken   String?
+  googleTokenExpiry    DateTime?
+
+  microsoftAccessToken  String?
+  microsoftRefreshToken String?
+  microsoftTokenExpiry  DateTime?
+
+  // Settings
+  preferences UserPreferences?
+
+  // Relations
+  events        Event[]
+  studySessions StudySession[]
+
+  @@index([email])
+}
+
+model UserPreferences {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Calendar sync settings
+  syncGoogleCalendar    Boolean @default(false)
+  syncMicrosoftCalendar Boolean @default(false)
+
+  // Display settings
+  defaultView           String  @default("week") // day, week, month
+  showWeekends          Boolean @default(true)
+  theme                 String  @default("light") // light, dark
+
+  // Notification settings
+  emailNotifications    Boolean @default(true)
+  deadlineReminders     Boolean @default(true)
+  reminderHours         Int     @default(24) // hours before deadline
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum EventSource {
+  GOOGLE
+  MICROSOFT
+  CUSTOM
+}
+
+enum EventCategory {
+  SCHOOL
+  PERSONAL
+  DEADLINE
+  EXAM
+  ASSIGNMENT
+  MEETING
+  OTHER
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Event details
+  title       String
+  description String?
+  location    String?
+
+  // Timing
+  startTime   DateTime
+  endTime     DateTime
+  allDay      Boolean  @default(false)
+
+  // Categorization
+  source      EventSource
+  category    EventCategory @default(OTHER)
+  color       String?
+
+  // External calendar IDs
+  googleEventId     String?
+  microsoftEventId  String?
+
+  // Metadata
+  isRecurring Boolean  @default(false)
+  recurringRule String? // iCal RRULE format
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([startTime])
+  @@index([source])
+  @@index([category])
+  @@unique([userId, source, googleEventId])
+  @@unique([userId, source, microsoftEventId])
+}
+
+model StudySession {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Session details
+  subject   String
+  duration  Int      // minutes
+  completed Boolean  @default(false)
+
+  // Pomodoro tracking
+  pomodoroCount Int    @default(0)
+  breakTime     Int    @default(0) // minutes
+
+  // Notes
+  notes     String?
+
+  // Timing
+  startedAt DateTime
+  endedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([startedAt])
+}
+
+model SyncLog {
+  id        String   @id @default(uuid())
+  userId    String
+  source    EventSource
+  status    String   // success, error, partial
+  message   String?
+  eventsSynced Int   @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
